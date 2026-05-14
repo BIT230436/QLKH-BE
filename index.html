@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quản lý kho hàng</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Arial, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f3f6fb;
+        color: #1f2937;
+      }
+      .container {
+        width: min(1100px, 92vw);
+        margin: 24px auto;
+      }
+      h1 {
+        margin-bottom: 8px;
+      }
+      .subtitle {
+        margin-top: 0;
+        color: #4b5563;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+        margin: 16px 0 20px;
+      }
+      .card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 16px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      }
+      .card strong {
+        display: block;
+        margin-top: 6px;
+        font-size: 1.4rem;
+      }
+      form {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 10px;
+      }
+      input,
+      button {
+        width: 100%;
+        border-radius: 8px;
+        border: 1px solid #d1d5db;
+        padding: 10px;
+      }
+      input:focus {
+        outline: 2px solid #bfdbfe;
+      }
+      .form-actions {
+        display: flex;
+        gap: 10px;
+        align-items: stretch;
+      }
+      button {
+        cursor: pointer;
+        background: #2563eb;
+        color: #fff;
+        border: none;
+        font-weight: 600;
+      }
+      button.secondary {
+        background: #6b7280;
+      }
+      button.danger {
+        background: #dc2626;
+      }
+      .toolbar {
+        margin-top: 16px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .toolbar input {
+        flex: 1;
+        min-width: 220px;
+        background: #fff;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 14px;
+      }
+      th,
+      td {
+        padding: 10px;
+        border-bottom: 1px solid #e5e7eb;
+        text-align: left;
+      }
+      tr:hover {
+        background: #f9fafb;
+      }
+      .status {
+        margin-top: 8px;
+        font-size: 0.95rem;
+        color: #166534;
+        min-height: 1.2em;
+      }
+      .muted {
+        color: #6b7280;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <h1>Website quản lý kho hàng</h1>
+      <p class="subtitle">Quản lý sản phẩm trong kho theo mã, tên, số lượng và đơn giá.</p>
+
+      <section class="grid" aria-label="Thống kê kho">
+        <article class="card">
+          Tổng sản phẩm
+          <strong id="totalItems">0</strong>
+        </article>
+        <article class="card">
+          Tổng số lượng tồn
+          <strong id="totalQuantity">0</strong>
+        </article>
+        <article class="card">
+          Tổng giá trị tồn kho
+          <strong id="totalValue">0 ₫</strong>
+        </article>
+      </section>
+
+      <section class="card" aria-label="Biểu mẫu sản phẩm">
+        <form id="itemForm">
+          <input id="code" name="code" placeholder="Mã sản phẩm" required />
+          <input id="name" name="name" placeholder="Tên sản phẩm" required />
+          <input id="quantity" name="quantity" type="number" min="0" placeholder="Số lượng" required />
+          <input id="price" name="price" type="number" min="0" placeholder="Đơn giá (VND)" required />
+          <div class="form-actions">
+            <button type="submit" id="submitButton">Thêm sản phẩm</button>
+            <button type="button" class="secondary" id="resetButton">Xóa nhập</button>
+          </div>
+        </form>
+        <p class="status" id="statusText"></p>
+      </section>
+
+      <section class="card" aria-label="Danh sách sản phẩm">
+        <div class="toolbar">
+          <input id="search" placeholder="Tìm kiếm theo mã hoặc tên..." />
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Tên sản phẩm</th>
+              <th>Số lượng</th>
+              <th>Đơn giá</th>
+              <th>Thành tiền</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="itemsBody">
+            <tr>
+              <td colspan="6" class="muted">Chưa có sản phẩm nào.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <script>
+      const KEY = "warehouse-items";
+      const form = document.getElementById("itemForm");
+      const submitButton = document.getElementById("submitButton");
+      const resetButton = document.getElementById("resetButton");
+      const statusText = document.getElementById("statusText");
+      const searchInput = document.getElementById("search");
+      const itemsBody = document.getElementById("itemsBody");
+      const totalItems = document.getElementById("totalItems");
+      const totalQuantity = document.getElementById("totalQuantity");
+      const totalValue = document.getElementById("totalValue");
+      const currency = new Intl.NumberFormat("vi-VN");
+
+      let items = loadItems();
+      let editingCode = null;
+
+      function loadItems() {
+        try {
+          const value = localStorage.getItem(KEY);
+          return value ? JSON.parse(value) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveItems() {
+        localStorage.setItem(KEY, JSON.stringify(items));
+      }
+
+      function showStatus(message, isError) {
+        statusText.style.color = isError ? "#b91c1c" : "#166534";
+        statusText.textContent = message;
+      }
+
+      function resetForm() {
+        form.reset();
+        editingCode = null;
+        submitButton.textContent = "Thêm sản phẩm";
+      }
+
+      function render() {
+        const query = searchInput.value.trim().toLowerCase();
+        const filtered = items.filter(
+          (item) =>
+            item.code.toLowerCase().includes(query) ||
+            item.name.toLowerCase().includes(query)
+        );
+
+        itemsBody.textContent = "";
+        if (!filtered.length) {
+          const row = document.createElement("tr");
+          const cell = document.createElement("td");
+          cell.colSpan = 6;
+          cell.className = "muted";
+          cell.textContent = "Không tìm thấy sản phẩm.";
+          row.appendChild(cell);
+          itemsBody.appendChild(row);
+        } else {
+          filtered.forEach((item) => {
+            const row = document.createElement("tr");
+            const codeCell = document.createElement("td");
+            const nameCell = document.createElement("td");
+            const quantityCell = document.createElement("td");
+            const priceCell = document.createElement("td");
+            const totalCell = document.createElement("td");
+            const actionCell = document.createElement("td");
+            const editButton = document.createElement("button");
+            const deleteButton = document.createElement("button");
+
+            codeCell.textContent = item.code;
+            nameCell.textContent = item.name;
+            quantityCell.textContent = String(item.quantity);
+            priceCell.textContent = `${currency.format(item.price)} ₫`;
+            totalCell.textContent = `${currency.format(item.quantity * item.price)} ₫`;
+
+            editButton.type = "button";
+            editButton.className = "secondary";
+            editButton.dataset.action = "edit";
+            editButton.dataset.code = item.code;
+            editButton.textContent = "Sửa";
+
+            deleteButton.type = "button";
+            deleteButton.className = "danger";
+            deleteButton.dataset.action = "delete";
+            deleteButton.dataset.code = item.code;
+            deleteButton.textContent = "Xóa";
+
+            actionCell.appendChild(editButton);
+            actionCell.appendChild(document.createTextNode(" "));
+            actionCell.appendChild(deleteButton);
+
+            row.appendChild(codeCell);
+            row.appendChild(nameCell);
+            row.appendChild(quantityCell);
+            row.appendChild(priceCell);
+            row.appendChild(totalCell);
+            row.appendChild(actionCell);
+            itemsBody.appendChild(row);
+          });
+        }
+
+        totalItems.textContent = items.length;
+        totalQuantity.textContent = items.reduce((sum, item) => sum + item.quantity, 0);
+        totalValue.textContent =
+          currency.format(items.reduce((sum, item) => sum + item.quantity * item.price, 0)) + " ₫";
+      }
+
+      function parseNumber(value) {
+        const number = Number(value);
+        return Number.isFinite(number) ? number : NaN;
+      }
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        const code = form.code.value.trim();
+        const name = form.name.value.trim();
+        const quantity = parseNumber(form.quantity.value);
+        const price = parseNumber(form.price.value);
+
+        if (!code || !name || Number.isNaN(quantity) || Number.isNaN(price) || quantity < 0 || price < 0) {
+          showStatus("Dữ liệu không hợp lệ.", true);
+          return;
+        }
+
+        if (!editingCode && items.some((item) => item.code.toLowerCase() === code.toLowerCase())) {
+          showStatus("Mã sản phẩm đã tồn tại.", true);
+          return;
+        }
+
+        if (editingCode) {
+          items = items.map((item) =>
+            item.code === editingCode ? { code, name, quantity, price } : item
+          );
+          showStatus("Cập nhật sản phẩm thành công.");
+        } else {
+          items.push({ code, name, quantity, price });
+          showStatus("Thêm sản phẩm thành công.");
+        }
+
+        saveItems();
+        resetForm();
+        render();
+      });
+
+      resetButton.addEventListener("click", () => {
+        showStatus("");
+        resetForm();
+      });
+
+      searchInput.addEventListener("input", render);
+
+      itemsBody.addEventListener("click", (event) => {
+        const target = event.target.closest("button[data-action]");
+        if (!target) return;
+
+        const code = target.dataset.code;
+        const action = target.dataset.action;
+        const selected = items.find((item) => item.code === code);
+        if (!selected) return;
+
+        if (action === "delete") {
+          items = items.filter((item) => item.code !== code);
+          saveItems();
+          showStatus("Đã xóa sản phẩm.");
+          if (editingCode === code) resetForm();
+          render();
+          return;
+        }
+
+        editingCode = code;
+        form.code.value = selected.code;
+        form.name.value = selected.name;
+        form.quantity.value = selected.quantity;
+        form.price.value = selected.price;
+        submitButton.textContent = "Cập nhật sản phẩm";
+        showStatus(`Đang sửa sản phẩm ${selected.code}.`);
+      });
+
+      render();
+    </script>
+  </body>
+</html>
