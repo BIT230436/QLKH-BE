@@ -136,10 +136,28 @@
 
       <section class="card" aria-label="Biểu mẫu sản phẩm">
         <form id="itemForm">
-          <input id="code" name="code" placeholder="Mã sản phẩm" required />
-          <input id="name" name="name" placeholder="Tên sản phẩm" required />
-          <input id="quantity" name="quantity" type="number" min="0" placeholder="Số lượng" required />
-          <input id="price" name="price" type="number" min="0" placeholder="Đơn giá (VND)" required />
+          <input id="code" name="code" placeholder="Mã sản phẩm" aria-label="Mã sản phẩm" required />
+          <input id="name" name="name" placeholder="Tên sản phẩm" aria-label="Tên sản phẩm" required />
+          <input
+            id="quantity"
+            name="quantity"
+            type="number"
+            min="0"
+            step="1"
+            placeholder="Số lượng"
+            aria-label="Số lượng"
+            required
+          />
+          <input
+            id="price"
+            name="price"
+            type="number"
+            min="0"
+            step="1"
+            placeholder="Đơn giá (VND)"
+            aria-label="Đơn giá"
+            required
+          />
           <div class="form-actions">
             <button type="submit" id="submitButton">Thêm sản phẩm</button>
             <button type="button" class="secondary" id="resetButton">Xóa nhập</button>
@@ -150,7 +168,7 @@
 
       <section class="card" aria-label="Danh sách sản phẩm">
         <div class="toolbar">
-          <input id="search" placeholder="Tìm kiếm theo mã hoặc tên..." />
+          <input id="search" placeholder="Tìm kiếm theo mã hoặc tên..." aria-label="Tìm kiếm sản phẩm" />
         </div>
         <table>
           <thead>
@@ -279,9 +297,11 @@
           currency.format(items.reduce((sum, item) => sum + item.quantity * item.price, 0)) + " ₫";
       }
 
-      function parseNumber(value) {
+      function parseNumber(value, integer) {
         const number = Number(value);
-        return Number.isFinite(number) ? number : NaN;
+        if (!Number.isFinite(number)) return NaN;
+        if (integer && !Number.isInteger(number)) return NaN;
+        return number;
       }
 
       form.addEventListener("submit", (event) => {
@@ -289,15 +309,21 @@
 
         const code = form.code.value.trim();
         const name = form.name.value.trim();
-        const quantity = parseNumber(form.quantity.value);
-        const price = parseNumber(form.price.value);
+        const quantity = parseNumber(form.quantity.value, true);
+        const price = parseNumber(form.price.value, true);
 
         if (!code || !name || Number.isNaN(quantity) || Number.isNaN(price) || quantity < 0 || price < 0) {
           showStatus("Dữ liệu không hợp lệ.", true);
           return;
         }
 
-        if (!editingCode && items.some((item) => item.code.toLowerCase() === code.toLowerCase())) {
+        const hasDuplicateCode = items.some(
+          (item) =>
+            item.code.toLowerCase() === code.toLowerCase() &&
+            (!editingCode || item.code !== editingCode)
+        );
+
+        if (hasDuplicateCode) {
           showStatus("Mã sản phẩm đã tồn tại.", true);
           return;
         }
