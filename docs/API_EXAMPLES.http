@@ -1,0 +1,67 @@
+### Health check
+GET http://localhost:3000/health
+
+### Catalog (for form dropdowns)
+GET http://localhost:3000/api/suppliers
+GET http://localhost:3000/api/products
+GET http://localhost:3000/api/warehouses
+
+### Receipts — list (phân trang + lọc; body: { items, total, page, pageSize })
+GET http://localhost:3000/api/receipts?page=1&pageSize=20&status=draft&from_date=2026-01-01&to_date=2026-12-31&warehouse_id=1&supplier_id=1&receipt_code=NK
+
+### Receipts — create (mở rộng 01-VT: kho, ngày chứng từ, SL theo CT / thực nhập)
+POST http://localhost:3000/api/receipts
+Content-Type: application/json
+
+{
+  "receipt_code": "NK-DEMO-001",
+  "supplier_id": 1,
+  "warehouse_id": 1,
+  "document_date": "2026-05-12",
+  "org_unit": "Công ty ABC",
+  "department": "Phòng kho",
+  "debit_account": "156",
+  "credit_account": "331",
+  "deliverer_name": "Nguyễn Văn A",
+  "source_doc_no": "HĐ 001",
+  "source_doc_date": "2026-05-10",
+  "source_doc_issuer": "Công ty TNHH Alpha",
+  "source_doc_note": "Theo hóa đơn GTGT kèm theo",
+  "attached_original_count": 1,
+  "status": "posted",
+  "attachments": [
+    { "label": "Hóa đơn PDF", "file_url": "https://example.com/files/invoice.pdf" }
+  ],
+  "items": [
+    {
+      "product_id": 1,
+      "quantity_per_doc": 10,
+      "quantity_received": 10,
+      "unit_price": 17500
+    }
+  ]
+}
+
+### Receipts — create (tương thích cũ: chỉ gửi quantity → hệ thống gán cả hai SL)
+POST http://localhost:3000/api/receipts
+Content-Type: application/json
+
+{
+  "receipt_code": "NK-DEMO-LEGACY",
+  "supplier_id": 1,
+  "warehouse_id": 1,
+  "document_date": "2026-05-12",
+  "items": [
+    {
+      "product_id": 1,
+      "quantity": 5,
+      "unit_price": 1000
+    }
+  ]
+}
+
+### Receipts — detail (replace id; có total_amount_in_words, attachments, status)
+GET http://localhost:3000/api/receipts/1
+
+### Receipts — xác nhận (draft → posted)
+POST http://localhost:3000/api/receipts/1/confirm
