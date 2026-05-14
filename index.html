@@ -193,6 +193,7 @@
     <script>
       const KEY = "warehouse-items";
       const form = document.getElementById("itemForm");
+      const codeInput = document.getElementById("code");
       const submitButton = document.getElementById("submitButton");
       const resetButton = document.getElementById("resetButton");
       const statusText = document.getElementById("statusText");
@@ -227,6 +228,7 @@
       function resetForm() {
         form.reset();
         editingCode = null;
+        codeInput.readOnly = false;
         submitButton.textContent = "Thêm sản phẩm";
       }
 
@@ -297,10 +299,10 @@
           currency.format(items.reduce((sum, item) => sum + item.quantity * item.price, 0)) + " ₫";
       }
 
-      function parseNumber(value, integer) {
+      function parseNumber(value, requireInteger) {
         const number = Number(value);
         if (!Number.isFinite(number)) return NaN;
-        if (integer && !Number.isInteger(number)) return NaN;
+        if (requireInteger && !Number.isInteger(number)) return NaN;
         return number;
       }
 
@@ -317,10 +319,11 @@
           return;
         }
 
+        const editingCodeLower = editingCode ? editingCode.toLowerCase() : "";
         const hasDuplicateCode = items.some(
           (item) =>
             item.code.toLowerCase() === code.toLowerCase() &&
-            (!editingCode || item.code !== editingCode)
+            (!editingCode || item.code.toLowerCase() !== editingCodeLower)
         );
 
         if (hasDuplicateCode) {
@@ -373,6 +376,7 @@
         form.name.value = selected.name;
         form.quantity.value = selected.quantity;
         form.price.value = selected.price;
+        codeInput.readOnly = true;
         submitButton.textContent = "Cập nhật sản phẩm";
         showStatus(`Đang sửa sản phẩm ${selected.code}.`);
       });
