@@ -131,10 +131,24 @@ ALTER TABLE receipts ALTER COLUMN created_at SET DEFAULT NOW();
 -- Hai cột số lượng theo mẫu
 ALTER TABLE receipt_items ADD COLUMN IF NOT EXISTS quantity_per_doc NUMERIC(14, 3);
 ALTER TABLE receipt_items ADD COLUMN IF NOT EXISTS quantity_received NUMERIC(14, 3);
-UPDATE receipt_items SET
-  quantity_per_doc = quantity,
-  quantity_received = quantity
-WHERE quantity_per_doc IS NULL OR quantity_received IS NULL;
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'receipt_items'
+      AND column_name = 'quantity'
+  ) THEN
+    EXECUTE $legacy_quantity$
+      UPDATE receipt_items
+      SET
+        quantity_per_doc = COALESCE(quantity_per_doc, quantity),
+        quantity_received = COALESCE(quantity_received, quantity)
+      WHERE quantity_per_doc IS NULL OR quantity_received IS NULL
+    $legacy_quantity$;
+  END IF;
+END $$;
 ALTER TABLE receipt_items ALTER COLUMN quantity_per_doc SET NOT NULL;
 ALTER TABLE receipt_items ALTER COLUMN quantity_received SET NOT NULL;
 ALTER TABLE receipt_items DROP COLUMN IF EXISTS quantity;
@@ -588,7 +602,11 @@ VALUES (
   '$2b$10$UfmVDnkasHW/Gmr11Vo7duf/LnWD3QfkHkSrGW8fa1jFWiBEfH7ci',
   'Administrator'
 )
-ON CONFLICT (username) DO NOTHING;
+ON CONFLICT (username) DO UPDATE
+SET
+  password_hash = EXCLUDED.password_hash,
+  display_name = EXCLUDED.display_name,
+  is_active = TRUE;
 
 INSERT INTO user_roles (user_id, role_id)
 SELECT u.id, r.id

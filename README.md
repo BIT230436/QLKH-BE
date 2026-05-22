@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Inventory Management — Backend
 
 REST API nhập kho (phiếu nhập) với **Node.js**, **Express**, **TypeScript**, **PostgreSQL** (`pg`). Kiến trúc **theo mô-đun tính năng** (feature folders): mỗi domain có `controller`, `dto`, `repository`, `service` (và `entity` / `util` khi cần).
@@ -147,3 +148,6 @@ Ví dụ request: xem [`docs/API_EXAMPLES.http`](docs/API_EXAMPLES.http).
 - `supplier_id` bắt buộc, tồn tại trong DB.
 - `items` không rỗng; mỗi dòng có `product_id` tồn tại.
 - `quantity > 0`, `unit_price > 0`.
+=======
+# QLKH-BE
+>>>>>>> 8925009a30b37987d7d2beec0045090f015a515b
